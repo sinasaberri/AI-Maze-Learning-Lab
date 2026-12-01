@@ -2,6 +2,7 @@ from typing import Annotated, Literal
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from neural import NeuralState, NeuralValues
 
 
 MAZES = {
@@ -31,6 +32,7 @@ class Model(BaseModel):
 
 
 class Configuration(Model):
+    algorithm: Literal["tabular", "neural"] = "tabular"
     maze: Literal["switchback", "crossroads", "courtyard"] = "switchback"
     episodes: int = Field(default=120, ge=1, le=2000)
     max_steps: int = Field(default=120, ge=10, le=500)
@@ -100,6 +102,7 @@ class Snapshot(Model):
     history: list[Episode] = Field(max_length=HISTORY_LIMIT)
     last: Transition | None = None
     rng: RandomState
+    neural: NeuralState | None = None
 
     @model_validator(mode="after")
     def check_progress(self):
@@ -121,6 +124,14 @@ class Snapshot(Model):
             raise ValueError("Invalid episode history")
         if (self.last is None) != (self.total_steps == 0) or any(abs(value) > 10_000 for row in self.q for value in row):
             raise ValueError("Invalid Q-learning state")
+        if self.config.algorithm == "neural":
+            if self.neural is None or self.neural.updates != self.total_steps:
+                raise ValueError("Missing or inconsistent neural checkpoint")
+            predictions = np.tanh(np.array(self.neural.w1) + self.neural.b1) @ self.neural.w2 + self.neural.b2
+            if not np.allclose(predictions, self.q, rtol=1e-10, atol=1e-10):
+                raise ValueError("Neural predictions do not match the saved weights")
+        elif self.neural is not None:
+            raise ValueError("Tabular checkpoints cannot contain neural weights")
         return self
 
 
@@ -131,8 +142,9 @@ class Trainer:
         self.goal = next((r, row.index("G")) for r, row in enumerate(self.rows) if "G" in row)
         self.start = next((r, row.index("S")) for r, row in enumerate(self.rows) if "S" in row)
         self.rng = np.random.Generator(np.random.PCG64(config.seed))
+        self.neural = NeuralValues(self.rng, snapshot.neural if snapshot else None) if config.algorithm == "neural" else None
         if snapshot is None:
-            self.q = np.zeros((72, 4))
+            self.q = self.neural.predictions() if self.neural else np.zeros((72, 4))
             self.state = self.start
             self.trail = [self.start]
             self.completed = self.wins = self.total_steps = self.episode_steps = 0
@@ -192,8 +204,13 @@ class Trainer:
         q_before = float(values[action])
         target = reward if terminal else reward + self.config.gamma * float(self.values(next_state).max())
         error = target - q_before
-        q_after = q_before + self.config.alpha * error
-        values[action] = q_after
+        if self.neural:
+            self.neural.update(state[0] * 9 + state[1], action, target, self.config.alpha)
+            self.q = self.neural.predictions()
+            q_after = float(self.values(state)[action])
+        else:
+            q_after = q_before + self.config.alpha * error
+            values[action] = q_after
 
         self.state = next_state
         self.trail.append(next_state)
@@ -220,6 +237,7 @@ class Trainer:
         return Snapshot(
             config=self.config, q=self.q.tolist(), completed=self.completed, wins=self.wins,
             total_steps=self.total_steps, episode_steps=self.episode_steps, episode_reward=self.episode_reward,
+            neural=self.neural.snapshot() if self.neural else None,
             epsilon=self.epsilon, state=self.state, trail=self.trail, history=self.history, last=self.last,
             rng=RandomState(
                 state=str(rng["state"]["state"]), inc=str(rng["state"]["inc"]),

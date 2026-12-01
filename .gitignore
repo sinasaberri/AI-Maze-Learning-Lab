@@ -8,5 +8,6 @@ __pycache__/
 !.env.example
 output/
 .playwright-cli/
+graphify-out/
 *.egg-info/
 build/

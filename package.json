@@ -9,7 +9,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "format": "prettier --write src tests/*.ts index.html",
+    "format:check": "prettier --check src tests/*.ts index.html"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.8",
@@ -25,7 +28,10 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.1.4",
+    "playwright": "^1.65.1",
+    "prettier": "^3.10.1",
     "typescript": "~5.9.3",
-    "vite": "^7.3.1"
+    "vite": "^7.3.1",
+    "vitest": "^5.1.1"
   }
 }

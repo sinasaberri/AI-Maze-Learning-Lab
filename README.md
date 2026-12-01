@@ -1,6 +1,20 @@
 # AI Maze Learning Lab
 
-Train a tabular Q-learning agent in one of three mazes. Step through a decision, run at different playback speeds, inspect the Q-table and greedy policy, and chart the return from completed episodes. The Python trainer computes every transition and the React workspace renders the results.
+Train an agent with a Q-table or a small neural network in one of three mazes. Step through a decision, run at different playback speeds, inspect the estimates and greedy policy, and chart the return from completed episodes. The Python trainer computes every transition and the React workspace renders the results.
+
+Choose **Neural network** under **How the agent remembers** to train a real 72 → 8 → 4 network. The training surface can switch between Maze and Neural network. The diagram shows the active position input, eight hidden tanh activations, four predicted action values and real connection weights. Tap a neuron or connection to inspect its activation, bias or before/after weight. Explain mode holds the old weights during Choose and Try, then reveals the actual trained weights in Update. Shared weights can change several predictions at once; initial non-zero predictions are not evidence of learning. The architecture stays fixed while the weights change.
+
+This is online neural Q-learning with Huber loss, implemented in NumPy. It is distinct from DQN with experience replay and a target network. The Q-table mode and existing table checkpoints remain available. Switching models starts a new experiment after the existing replacement confirmation; it does not convert a trained table into neural weights. See [the neural model notes](docs/NEURAL_MODEL.md).
+
+The workspace connects each action to its reward and a live numeric Q-update. Trail, Q-value and policy views explain different aspects of learning; exact ties remain visible. A frozen **Test policy** run follows the learned table without exploration, training updates or RNG changes. The optional shortest-path reference comes from the map and is never supplied to the learner.
+
+Use the **Field guide** for short experiments with exploration, learning rate and evaluation. **Settings** includes Balanced, Always explore and No exploration presets, along with explanations of each parameter. The recent-success metric covers up to 20 completed episodes; the learning curve retains the latest 80. A goal state is terminal, and this lab also treats the configured step limit as an episode end with no future-value term in that final update.
+
+**Explain** is the default playback mode. Use **Explain a move**, then **Next: try** and **Next: update**, to follow one real experience through its choice, feedback and memory update. **Start training** plays those moments automatically; Pause freezes the explanation. Replay any moment using Choose / Try / Update without adding training steps. The notebook follows the cell where the decision was made and highlights the action whose estimate changes. Switch to 1×, 4× or 16× for faster training. On phones the explanation and controls sit directly below the map.
+
+The trainer commits each experience before its educational replay. The displayed before/after views never become checkpoints; refresh restores the latest committed progress with playback paused. See [the playback notes](docs/LEARNING_PLAYBACK.md) for implementation and verification.
+
+See [the quality review](docs/QUALITY_REVIEW.md) for implementation details, verification and remaining limits.
 
 ## Local development
 
@@ -28,9 +42,13 @@ Vite proxies `/api` to FastAPI, including WebSocket upgrades. For a production-s
 
 ```sh
 npm run typecheck
+npm test
+npm run format:check
 npm run build
 python -m pytest -q
 ```
+
+`npm test` runs client regression tests for session recovery and frozen-policy evaluation. Python tests cover the Q-learning updates, all three maze layouts, deterministic checkpoint replay and the HTTP/WebSocket protocol. Run `npm run format` after editing frontend or client test files.
 
 ## Deploy to Vercel
 
@@ -47,7 +65,7 @@ npx vercel@65.16.0 dev
 npx vercel@65.16.0 deploy --yes --environment preview
 ```
 
-On the Preview URL, open the workspace and check that `/api/health` returns `{"status":"ok","protocol":1}`. Click **Step** and verify the transition and TD values. Start training, pause, and confirm the step count stops. Resume and let a WebSocket lease expire, then verify the counter continues. Refresh and check that the Q-table and step count restore with training paused. After the Preview checks pass, deploy the same revision to production with `npx vercel@65.16.0 deploy --yes --prod` or merge to the Vercel project's production branch. Repeat the Preview checks on the production URL.
+On the Preview URL, open the workspace and check that `/api/health` returns `{"status":"ok","protocol":1}`. Click **Explain a move**, advance through Try and Update, and verify the transition and TD values. Start training, pause, and confirm the step count stops. Resume and let a WebSocket lease expire, then verify the counter continues. Refresh and check that the Q-table and step count restore with training paused. After the Preview checks pass, deploy the same revision to production with `npx vercel@65.16.0 deploy --yes --prod` or merge to the Vercel project's production branch. Repeat the Preview checks on the production URL.
 
 Sources for the deployment setup are [FastAPI on Vercel](https://vercel.com/docs/frameworks/backend/fastapi), [Vercel WebSockets](https://vercel.com/docs/functions/websockets), [Python runtime](https://vercel.com/docs/functions/runtimes/python), [function duration](https://vercel.com/docs/functions/configuring-functions/duration), and [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite).
 
@@ -64,4 +82,4 @@ No application variables are required. See `.env.example` for the optional setti
 3. Pausing stops new requests and lets any in-flight batch finish. Resuming resumes requests. The connection ends at the lease boundary or goes to standby after 20 seconds of client inactivity. Starting or stepping from standby opens a new connection.
 4. The browser checkpoints every accepted batch to IndexedDB. An unexpected disconnect retries at 500 ms, doubling up to 8 seconds. The next connection sends the last accepted checkpoint. If the connection dropped before the browser accepted a batch, the restored PCG64 random state lets the server replay it. The two 128-bit RNG values are stored as decimal strings to preserve precision in JavaScript.
 
-The browser keeps one active experiment per origin and stores its configuration, state, full Q-table, counters, last 80 completed episodes, latest transition, trail and RNG state. Preview URLs, production, and localhost have independent checkpoints. Refresh restores the checkpoint with playback paused. Replacing an experiment or applying settings resets its checkpoint. If IndexedDB is unavailable, the current page can keep training and recover a connection using its in-memory snapshot.
+The browser keeps one active experiment per origin and stores its configuration, state, Q-value cache, neural weights when applicable, counters, last 80 completed episodes, latest transition, trail and RNG state. Preview URLs, production, and localhost have independent checkpoints. Refresh restores the checkpoint with playback paused. Replacing an experiment or applying settings resets its checkpoint. If IndexedDB is unavailable, the current page can keep training and recover a connection using its in-memory snapshot.
