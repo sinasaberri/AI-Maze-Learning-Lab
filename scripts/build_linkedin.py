@@ -14,11 +14,15 @@ doc = Document()
 section = doc.sections[0]
 section.page_width, section.page_height = Inches(8.5), Inches(11)
 section.top_margin = section.bottom_margin = section.left_margin = section.right_margin = Inches(1)
-for name in ("Normal", "Title", "Heading 1", "Heading 2", "Caption"):
+for name in ("Normal", "Title", "Heading 1", "Heading 2", "Caption", "Footer"):
     style = doc.styles[name]
     style.font.name = "Times New Roman"
     style.font.color.rgb = RGBColor(0, 0, 0)
-    style.element.get_or_add_rPr().get_or_add_rFonts().set(qn("w:cs"), "Times New Roman")
+    fonts = style.element.get_or_add_rPr().get_or_add_rFonts()
+    for theme in ("asciiTheme", "hAnsiTheme", "eastAsiaTheme", "cstheme"):
+        fonts.attrib.pop(qn("w:" + theme), None)
+    for script in ("ascii", "hAnsi", "eastAsia", "cs"):
+        fonts.set(qn("w:" + script), "Times New Roman")
     style.paragraph_format.line_spacing = 1.1
     style.paragraph_format.space_after = Pt(6)
 doc.styles["Normal"].font.size = Pt(12)
@@ -86,9 +90,11 @@ for part in en.split("\n\n"):
 doc.add_page_break()
 para("انتخاب، بازخورد و حافظه", "Title", True)
 para("تصاویر واقعی مرورگر؛ مناسب برای معرفی تجربه آموزشی و مقایسه قبل و بعد.", rtl=True)
-doc.add_picture(str(ROOT / "docs/images/mazelab-desktop.png"), width=Inches(6.3))
+doc.add_picture(str(ROOT / "docs/images/mazelab-desktop.png"), width=Inches(5.8))
+doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
 para("یک حرکت واقعی: پاداش فوری و تغییر تخمین دو مقدار متفاوت‌اند.", "Caption", True)
-doc.add_picture(str(ROOT / "docs/images/mazelab-comparison.png"), width=Inches(6.3))
+doc.add_picture(str(ROOT / "docs/images/mazelab-comparison.png"), width=Inches(5.8))
+doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
 para("یک ماز و یک seed؛ دو حافظه با یادگیری متوقف. مدل ثبت‌شده این اجرا در ۱۵ حرکت به مقصد رسید.", "Caption", True)
 
 doc.add_page_break()

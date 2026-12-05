@@ -135,7 +135,14 @@ async function neuralStart(page) {
   await ready(page)
   await page.getByRole('group',{name:'Learning model',exact:true}).getByRole('button',{name:'Neural network',exact:true}).click()
   await page.waitForFunction(()=>document.querySelector('.model-switcher button[aria-pressed=true]')?.textContent==='Neural network')
-  const before = await checkpoint(page)
+  await page.waitForFunction(()=>['connected','standby'].includes(document.querySelector('.connection')?.dataset.status))
+  let before
+  for (let attempt=0;attempt<40;attempt++) {
+    before=await checkpoint(page)
+    if (before?.neural) break
+    await page.waitForTimeout(50)
+  }
+  assert(before?.neural,'Neural checkpoint is committed before inspection')
   await button(page,'Explain a move').click()
   await page.waitForFunction(()=>document.querySelector('.board-stage')?.dataset.phase==='0')
   const after = await checkpoint(page)

@@ -56,7 +56,17 @@ node scripts/browser-qa.cjs
 
 ## Publication
 
-Preview and domain verification are recorded here after publication.
+The [Preview](https://ai-maze-learning-npwqi2tce-sinasaberi2006-5736s-projects.vercel.app) (`dpl_9Xr1zJY29FY993WRArGSN4rYfbiQ`) passed real guided training, old/new prediction checks, pause/replay/reload integrity, comparison and neural weight inspection on Vercel. A one-episode, ten-move browser run confirmed `truncated=true` and a target that retains the next-state estimate (`−0.037125` in that run). No browser runtime errors were observed in the core flow.
+
+The tested application source is commit `13d933f`; the deployed application entry asset is `/assets/index-BSJhcIrr.js`, matching the checked local build. The Preview was promoted to production after those checks; the public Vercel URL returned the same entry asset and a healthy API without authentication. Promotion created deployment `dpl_4TvzsWKzDXr3xCieJCyJnSi7Fp4p` from the tested Preview.
+
+The temporary Vercel automation bypass credential used for private Preview testing was revoked. Deployment authentication was retained. LinkedIn copy and screenshots were prepared as files; nothing was posted to LinkedIn.
+
+**Public release:** [maze.sinasaberri.ir](https://maze.sinasaberri.ir) is attached to the existing `ai-maze-learning-lab` project. HTTPS, `/api/health`, the social-preview image and the main portfolio all returned HTTP 200. The custom hostname serves the same `/assets/index-BSJhcIrr.js` entry asset as the tested build, with its canonical URL set to the custom hostname.
+
+The entire browser core flow and all five responsive/theme/text-size cases were repeated on the custom hostname without Vercel authentication. Neural outputs, the 16 visible connection changes and a selected signed weight delta were checked there as well, including on a phone viewport. All three map selections and all three settings presets were exercised; invalid exploration settings focused the inline error. No core-flow runtime errors or horizontal overflow were observed.
+
+The editable LinkedIn document contains four reviewed pages, Persian and English copy, four embedded screenshots and working demo/source links. The delivery ZIP adds the original image files and this review. A further native screenshot of the live mobile network is included in the ZIP.
 
 ## Limits
 
