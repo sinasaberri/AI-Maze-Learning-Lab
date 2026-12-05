@@ -542,19 +542,6 @@ export default function App() {
               />
             </div>
           </div>
-          <div className="reward-key" aria-label="Reward rules">
-            <span>THE FEEDBACK LOOP</span>
-            <p>
-              <b className="positive">+1.00</b> reach the goal
-            </p>
-            <p>
-              <b className="negative">−0.03</b> take a step
-            </p>
-            <p>
-              <b className="negative">−0.12</b> hit a wall
-            </p>
-            <span className="reward-note">Small costs encourage efficient routes.</span>
-          </div>
         </section>
         <div className="panel-grid lower-grid" id="metrics">
           <section className="panel" aria-labelledby="performance-heading">

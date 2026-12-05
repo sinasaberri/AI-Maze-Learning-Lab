@@ -1,15 +1,18 @@
-import { Bot, Flag, Focus, Route, ScanEye } from 'lucide-react'
+import { Bot, Coins, Focus, Route, ScanEye, ShieldX, Footprints } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 import type { Lesson } from './lesson'
 import type { Experiment, Position, Snapshot } from './protocol'
 import { actionIcons } from './actions'
+import RewardFeedback from './RewardFeedback'
+import { episodeFeedback, rewardKind } from './rewards'
 import {
   bestActions,
   coordinate,
   equals,
   previewPolicy,
   shortestPath,
+  signed,
   stateIndex,
   tilePosition,
 } from './lab'
@@ -64,7 +67,7 @@ export default function Maze({
   controls: ReactNode
   network: ReactNode
 }) {
-  const [view, setView] = useState<'maze' | 'network'>(network ? 'network' : 'maze')
+  const [view, setView] = useState<'maze' | 'network'>('maze')
   const [overlay, setOverlay] = useState<Overlay>('Trail')
   const [reference, setReference] = useState(false)
   const [previewSource, setPreviewSource] = useState<Snapshot | null>(null)
@@ -83,6 +86,10 @@ export default function Maze({
   const trail = preview ? preview.route.slice(0, frame + 1) : (snapshot?.trail ?? [agent])
   const visited = new Set(trail.map(stateIndex))
   const teaching = explaining && lesson && !preview ? lesson : null
+  const feedback = episodeFeedback(snapshot, teaching)
+  const reward = !preview ? feedback.event : null
+  const kind = reward ? rewardKind(reward) : null
+  const collected = preview ? equals(agent, tilePosition(experiment, 'G')) : kind === 'goal'
   const points = (route: Position[]) =>
     route.map(([r, c]) => `${c * 100 + 50},${r * 100 + 50}`).join(' ')
 
@@ -156,9 +163,19 @@ export default function Maze({
         </button>
       </div>
       <div hidden={view !== 'maze'}>
+        <div className="maze-mission">
+          <span className="mission-coin">
+            <Coins aria-hidden="true" />
+          </span>
+          <div>
+            <h3>Find the coin. Learn the way.</h3>
+            <p>One goal, many choices. Small costs make shorter routes pay off.</p>
+          </div>
+        </div>
         <div
           className={`board-stage${preview ? ' previewing' : ''}`}
           data-phase={teaching?.phase}
+          data-reward={kind}
           data-blocked={
             teaching ? equals(teaching.event.state, teaching.event.next_state) : undefined
           }
@@ -171,7 +188,36 @@ export default function Maze({
                   ? `${['01 CHOOSE A DIRECTION', '02 RECEIVE FEEDBACK', '03 UPDATE THE MEMORY'][teaching.phase]}`
                   : 'LIVE TRAINING ENVIRONMENT'}
             </span>
-            <span>{experiment.name.toUpperCase()}</span>
+            <span className="board-live-dot" aria-hidden="true" />
+          </div>
+          <div
+            className="episode-hud"
+            aria-label={preview ? 'Policy test progress' : 'Current episode progress'}
+          >
+            <div>
+              <span>{preview ? 'FROZEN POLICY' : `EPISODE ${feedback.episode}`}</span>
+              <strong>
+                {preview
+                  ? playing
+                    ? 'Testing route'
+                    : 'Test finished'
+                  : feedback.complete
+                    ? 'Episode finished'
+                    : 'The coin is waiting'}
+              </strong>
+            </div>
+            <div>
+              <span>{preview ? 'TEST MOVES' : 'MOVES'}</span>
+              <strong>{preview ? frame : feedback.moves}</strong>
+            </div>
+            {!preview && (
+              <div>
+                <span>EPISODE RETURN</span>
+                <strong className={feedback.total < 0 ? 'score-negative' : 'score-positive'}>
+                  {signed(feedback.total)}
+                </strong>
+              </div>
+            )}
           </div>
           <div className="maze-coordinates">
             <div className="x-axis" aria-hidden="true">
@@ -235,7 +281,7 @@ export default function Maze({
                     return <div key={index} className="cell wall" aria-hidden="true" />
                   const name = [
                     coordinate(position),
-                    tile === 'S' ? 'start' : tile === 'G' ? 'goal' : 'open',
+                    tile === 'S' ? 'start' : tile === 'G' ? 'goal coin, +1 reward' : 'open',
                     isAgent ? 'agent' : null,
                     overlay === 'Q-values' ? `best Q ${best.toFixed(3)}` : null,
                   ]
@@ -248,7 +294,7 @@ export default function Maze({
                         if (button) buttons.current.set(index, button)
                         else buttons.current.delete(index)
                       }}
-                      className={`cell${tile === 'S' ? ' start' : ''}${tile === 'G' ? ' goal' : ''}${isVisited ? ' visited' : ''}${isAgent ? ' agent' : ''}${isSelected ? ' selected' : ''}${isLearning ? ` learning-cell phase-${teaching.phase}` : ''}`}
+                      className={`cell${tile === 'S' ? ' start' : ''}${tile === 'G' ? ` goal${collected ? ' collected' : ''}` : ''}${isVisited ? ' visited' : ''}${isAgent ? ' agent' : ''}${isSelected ? ' selected' : ''}${isLearning ? ` learning-cell phase-${teaching.phase}` : ''}`}
                       aria-label={name}
                       aria-pressed={isSelected}
                       tabIndex={equals(active, position) ? 0 : -1}
@@ -257,7 +303,9 @@ export default function Maze({
                       onKeyDown={(event) => move(event, position)}
                     >
                       {tile === 'G' ? (
-                        <Flag aria-hidden="true" className="goal-icon" />
+                        <span className="goal-coin" aria-hidden="true">
+                          <span>1</span>
+                        </span>
                       ) : overlay === 'Policy' && known ? (
                         <span className="policy-arrows">
                           {bestActions(values).map((action) => {
@@ -297,6 +345,22 @@ export default function Maze({
                   <Bot />
                 </span>
               </span>
+              {reward && (
+                <span
+                  key={`${reward.episode}-${reward.step}`}
+                  className={`map-reward ${kind}`}
+                  aria-hidden="true"
+                  style={
+                    {
+                      '--reward-column': reward.next_state[1],
+                      '--reward-row': reward.next_state[0],
+                    } as CSSProperties
+                  }
+                >
+                  {kind === 'goal' ? <Coins /> : kind === 'blocked' ? <ShieldX /> : <Footprints />}
+                  {signed(reward.reward)}
+                </span>
+              )}
             </div>
           </div>
           <div className="board-bottom">
@@ -304,10 +368,13 @@ export default function Maze({
               START <strong>A1</strong>
             </span>
             <span>
-              <Flag aria-hidden="true" /> GOAL <strong>I8</strong>
+              <Coins aria-hidden="true" /> COIN <strong>I8 · +1.00</strong>
             </span>
           </div>
         </div>
+        {!preview && (
+          <RewardFeedback feedback={feedback} choosing={teaching?.phase === 0} running={running} />
+        )}
       </div>
       <div hidden={view !== 'network'}>{network}</div>
       {view === 'maze' && (
@@ -319,12 +386,12 @@ export default function Maze({
       <div className="maze-footer">
         <ul className="legend" aria-label="Maze legend">
           <li>
-            <span className="legend-agent" />
+            <Bot aria-hidden="true" />
             Agent
           </li>
           <li>
-            <span className="legend-goal" />
-            Goal
+            <Coins aria-hidden="true" />
+            Goal coin
           </li>
           <li>
             <span className="legend-wall" />

@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen } from 'lucide-react'
+import { ArrowRight, BookOpen, Coins, Footprints, ShieldX } from 'lucide-react'
 import { actionIcons } from './actions'
 import { actionNames, bestActions, coordinate, equals, fixed, signed, stateIndex } from './lab'
 import { lessonPhases } from './lesson'
@@ -19,8 +19,16 @@ export default function LearningStory({
 }) {
   const event = lesson?.event
   const phase = lesson?.phase ?? 0
-  const Icon = event ? actionIcons[event.action] : BookOpen
   const blocked = !!event && equals(event.state, event.next_state)
+  const Icon = event
+    ? phase === 1
+      ? event.reward > 0
+        ? Coins
+        : blocked
+          ? ShieldX
+          : Footprints
+      : actionIcons[event.action]
+    : BookOpen
   const change = event ? event.q_after - event.q_before : 0
   const tied = lesson
     ? bestActions(lesson.before.q[stateIndex(lesson.event.state)]).length > 1
@@ -33,7 +41,7 @@ export default function LearningStory({
       ? `${coordinate(event.state)}: choose ${actionNames[event.action].toLowerCase()}.`
       : phase === 1
         ? event.reward > 0
-          ? 'The goal gives positive feedback.'
+          ? 'The goal coin gives positive feedback.'
           : blocked
             ? 'That move is blocked.'
             : 'One move, a small cost.'
@@ -49,7 +57,7 @@ export default function LearningStory({
         ? `Exploration: a random direction, with a ${Math.round(event.epsilon * 100)}% chance of exploring. It can try a move even when its estimate is poor.`
         : `Exploitation: use a highest-valued direction in this cell.${tied ? ' Several directions tie; training chooses randomly between them.' : ''}`
       : phase === 1
-        ? `${coordinate(event.state)} → ${coordinate(event.next_state)}. ${event.reward > 0 ? 'Reaching the goal earns +1 and ends the episode.' : blocked ? 'A wall or boundary keeps it in the same cell and costs −0.12.' : 'An open step costs −0.03, so long routes add up to a larger cost.'}${event.terminal && event.reward <= 0 ? ' The step limit ends this episode.' : ''} The memory has not changed on screen yet.`
+        ? `${coordinate(event.state)} → ${coordinate(event.next_state)}. ${event.reward > 0 ? 'Collecting the goal coin earns +1 and ends the episode.' : blocked ? 'A wall or boundary keeps it in the same cell and costs −0.12.' : 'An open step costs −0.03, so long routes add up to a larger cost.'}${event.terminal && event.reward <= 0 ? ' The step limit ends this episode.' : ''} The memory has not changed on screen yet.`
         : neural
           ? `Feedback for ${actionNames[event.action].toLowerCase()} at ${coordinate(event.state)} adjusts the network’s weights through backpropagation. The chosen prediction changes from ${fixed(event.q_before, 4)} to ${fixed(event.q_after, 4)}. Shared weights can change other predictions too.`
           : `Only ${actionNames[event.action].toLowerCase()} at ${coordinate(event.state)} changes. ${change === 0 ? 'No correction is needed this time.' : `The old estimate moves ${Math.round((lesson?.after.config.alpha ?? 0) * 100)}% toward the new target.`} Next time, the agent can use this revised estimate; exploration can still choose another direction.`
