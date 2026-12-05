@@ -69,6 +69,8 @@ class Transition(Model):
     episode: int = Field(ge=1, le=2000)
     step: int = Field(ge=1, le=500)
     terminal: bool
+    # terminal is the legacy episode-end flag; truncation still bootstraps.
+    truncated: bool = False
     explored: bool
     epsilon: float = Field(ge=0, le=1)
 
@@ -198,11 +200,12 @@ class Trainer:
         success = next_state == self.goal
         self.episode_steps += 1
         self.total_steps += 1
-        terminal = success or self.episode_steps >= self.config.max_steps
+        truncated = not success and self.episode_steps >= self.config.max_steps
+        terminal = success or truncated
         reward = 1.0 if success else -0.12 if blocked else -0.03
 
         q_before = float(values[action])
-        target = reward if terminal else reward + self.config.gamma * float(self.values(next_state).max())
+        target = reward if success else reward + self.config.gamma * float(self.values(next_state).max())
         error = target - q_before
         if self.neural:
             self.neural.update(state[0] * 9 + state[1], action, target, self.config.alpha)
@@ -219,7 +222,7 @@ class Trainer:
             state=state, action=action, reward=reward, next_state=next_state,
             q_before=q_before, td_target=target, td_error=error, q_after=q_after,
             episode=self.completed + 1, step=self.episode_steps, explored=explored,
-            terminal=terminal, epsilon=self.epsilon,
+            terminal=terminal, truncated=truncated, epsilon=self.epsilon,
         )
         if terminal:
             self.completed += 1

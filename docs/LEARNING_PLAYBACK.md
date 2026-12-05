@@ -1,5 +1,7 @@
 # Guided Q-learning playback
 
+**Current release:** the 5 December 2026 terminal redesign puts phone playback controls immediately below the maze and before the explanation and reward cards. Move limits now truncate attempts and retain bootstrap value; only the goal has a reward-only target. See the [current release review](RELEASE_REVIEW_2026-12-05.md). The measurements below are historical.
+
 Updated locally on 2026-11-30.
 
 The main experiment now explains one real training experience in three moments: Choose, Try and Update. In Explain mode the transport requests one transition at a time. Automatic playback spends 1.5 seconds at each moment; manual playback advances only when the learner presses Next. Pause freezes the current moment, and the three moment buttons replay that experience without consuming RNG or updating Q again.

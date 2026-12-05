@@ -5,6 +5,7 @@ import type { Lesson } from './lesson'
 import type { Experiment, Position, Snapshot } from './protocol'
 import { actionIcons } from './actions'
 import RewardFeedback from './RewardFeedback'
+import Help from './Help'
 import { episodeFeedback, rewardKind } from './rewards'
 import {
   bestActions,
@@ -153,8 +154,14 @@ export default function Maze({
             </button>
           ))}
         </div>
+        <Help label="Map views">
+          Trail shows the path in this attempt. Q-values show estimated future return, not
+          probability. Policy arrows show the best estimated directions, including exact ties.
+          Selecting a cell only inspects memory.
+        </Help>
         <button
           className="text-button reference-toggle"
+          aria-label={reference ? 'Hide reference' : 'Show shortest-path reference'}
           aria-pressed={reference}
           onClick={() => setReference((value) => !value)}
         >
@@ -169,7 +176,7 @@ export default function Maze({
           </span>
           <div>
             <h3>Find the coin. Learn the way.</h3>
-            <p>One goal, many choices. Small costs make shorter routes pay off.</p>
+            <p>Choose → try → learn. Each move gives real feedback.</p>
           </div>
         </div>
         <div
@@ -372,16 +379,16 @@ export default function Maze({
             </span>
           </div>
         </div>
-        {!preview && (
-          <RewardFeedback feedback={feedback} choosing={teaching?.phase === 0} running={running} />
-        )}
       </div>
       <div hidden={view !== 'network'}>{network}</div>
       {view === 'maze' && (
         <div className="mobile-story">
-          {story}
           {controls}
+          {story}
         </div>
+      )}
+      {view === 'maze' && !preview && (
+        <RewardFeedback feedback={feedback} choosing={teaching?.phase === 0} running={running} />
       )}
       <div className="maze-footer">
         <ul className="legend" aria-label="Maze legend">
@@ -423,7 +430,14 @@ export default function Maze({
       </p>
       <div className="policy-test">
         <div>
-          <h3>What has it actually learned?</h3>
+          <h3>
+            What has it actually learned?{' '}
+            <Help label="Frozen policy test">
+              The agent follows its current highest action estimates from the start. No random
+              exploration, weight updates or training RNG changes occur. A loop means this captured
+              policy cannot finish this test.
+            </Help>
+          </h3>
           <p>
             {running || busy
               ? 'Pause training to test the frozen model.'

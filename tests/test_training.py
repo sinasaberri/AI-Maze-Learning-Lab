@@ -42,6 +42,35 @@ def test_wall_collision_and_terminal_update_do_not_advance_into_a_wall():
     assert trainer.advance(8) == []
 
 
+@pytest.mark.parametrize("algorithm", ["tabular", "neural"])
+def test_time_limit_bootstraps_but_goal_does_not(algorithm):
+    trainer = Trainer(greedy_config(algorithm=algorithm, max_steps=10))
+    trainer.episode_steps = 9
+    if algorithm == "neural":
+        trainer.neural.b2[:] = [1, 0, 0, 0]
+        trainer.neural.w2[:] = 0
+        trainer.q = trainer.neural.predictions()
+    else:
+        trainer.values(trainer.start)[0] = 1
+    event = trainer.step()
+    assert event.terminal and event.truncated
+    assert event.reward == -0.12
+    assert event.td_target == pytest.approx(-0.12 + trainer.config.gamma)
+    assert trainer.completed == 1
+    # A true goal is terminal even when it coincides with the move limit.
+    trainer.state = (7, 7)
+    trainer.episode_steps = 9
+    if algorithm == "neural":
+        trainer.neural.b2[:] = [0, 1, 0, 0]
+        trainer.q = trainer.neural.predictions()
+    else:
+        trainer.values((7, 7))[1] = 1
+        trainer.values(trainer.goal)[1] = 9
+    event = trainer.step()
+    assert event.terminal and not event.truncated
+    assert event.reward == event.td_target == 1
+
+
 @pytest.mark.parametrize("maze", MAZES)
 def test_maze_goal_is_reachable_and_agent_learns(maze):
     trainer = Trainer(Configuration(maze=maze, episodes=180))

@@ -1,5 +1,7 @@
 # Live neural Q-learning
 
+**Release update, 5 December 2026:** external move limits now truncate attempts while retaining bootstrap value; only the goal is a true terminal state. See the [current review](RELEASE_REVIEW_2026-12-05.md) and [18-run results](scientific-results.json). The verification below records the earlier revision and is not a current convergence guarantee.
+
 Implemented locally on 2026-11-30. The Q-table remains the default for existing sessions; Neural network is an explicit model choice in the training workspace.
 
 ## Model and learning

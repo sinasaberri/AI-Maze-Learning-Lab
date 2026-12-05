@@ -1,13 +1,33 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f3f5f4" />
+    <meta name="theme-color" content="#0a0e14" />
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem('maze-theme') === 'light' ? 'light' : 'dark'
+      } catch {}
+    </script>
     <meta
       name="description"
-      content="An interactive Q-learning lab. Train an agent, explore its maze, and inspect every update."
+      content="Watch an agent learn through trial and error. Explore real Q-learning, neural weights and frozen policy tests in a mobile-friendly interactive lab by Sina Saberi."
     />
+    <link rel="canonical" href="https://maze.sinasaberri.ir/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="MazeLab — Watch an agent learn its way" />
+    <meta
+      property="og:description"
+      content="One choice, one reward, one memory update. An interactive reinforcement learning lab by Sina Saberi."
+    />
+    <meta property="og:url" content="https://maze.sinasaberri.ir/" />
+    <meta property="og:image" content="https://maze.sinasaberri.ir/social-preview.png" />
+    <meta
+      property="og:image:alt"
+      content="MazeLab showing a real maze decision and the before-and-after action estimate"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/src/favicon.svg" />
     <title>MazeLab — AI Maze Learning Lab</title>
   </head>

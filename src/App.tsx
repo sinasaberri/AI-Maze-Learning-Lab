@@ -21,6 +21,8 @@ import Inspector from './Inspector'
 import Modal from './Modal'
 import Settings from './TrainingSettings'
 import LearningNotes from './LearningNotes'
+import Help from './Help'
+import PolicyComparison from './PolicyComparison'
 import { actionNames, coordinate, fixed, signed } from './lab'
 import type { Config, Position, Snapshot, Transition } from './protocol'
 import { TrainingSession } from './training'
@@ -98,11 +100,12 @@ export default function App() {
   )
   const [selected, setSelected] = useState<Position | null>(null)
   const [previewPosition, setPreviewPosition] = useState<Position | null>(null)
+  const [setupOpen, setSetupOpen] = useState(false)
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
-      return localStorage.getItem('maze-theme') === 'dark' ? 'dark' : 'light'
+      return localStorage.getItem('maze-theme') === 'light' ? 'light' : 'dark'
     } catch {
-      return 'light'
+      return 'dark'
     }
   })
   const confirmation = useRef<HTMLDialogElement>(null)
@@ -124,7 +127,7 @@ export default function App() {
     document.documentElement.dataset.theme = theme
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', theme === 'light' ? '#f5f4ef' : '#101d21')
+      ?.setAttribute('content', theme === 'light' ? '#f4f7f5' : '#0a0e14')
     try {
       localStorage.setItem('maze-theme', theme)
     } catch {
@@ -228,7 +231,7 @@ export default function App() {
             </span>
             <span>
               maze<span>lab</span>
-              <small>LEARN BY DOING</small>
+              <small>SINA / INTERACTIVE EXPERIMENTS</small>
             </span>
           </a>
           <nav aria-label="Main navigation">
@@ -265,12 +268,21 @@ export default function App() {
                   </ol>
                   <p>
                     An episode ends at the goal or step limit. Return is the sum of rewards; it can
-                    be negative even when the goal is reached. This lab treats the step limit as an
-                    episode end, so its final update uses reward alone.
+                    be negative even when the goal is reached. At the goal, future value is zero. A
+                    move-limit cutoff ends the attempt but keeps the future-value term for learning.
                   </p>
                   <div className="dialog-actions">
-                    <button className="button primary" onClick={close}>
-                      Let’s experiment
+                    <button
+                      className="button primary"
+                      disabled={!config || state.busy}
+                      onClick={() => {
+                        training.setSpeed('Explain')
+                        training.step()
+                        close()
+                        document.getElementById('maze-heading')?.scrollIntoView({ block: 'start' })
+                      }}
+                    >
+                      Explain one real move
                     </button>
                   </div>
                 </div>
@@ -289,14 +301,18 @@ export default function App() {
       <main id="top" className="shell">
         <section className="hero" aria-labelledby="page-title">
           <div>
-            <div className="eyebrow">AN INTERACTIVE REINFORCEMENT LEARNING LAB</div>
+            <div className="eyebrow">
+              <span aria-hidden="true">&gt; </span>SINA@LAB / REINFORCEMENT LEARNING
+            </div>
             <h1 id="page-title">
-              Q-learning, <em>one move at a time.</em>
+              Watch an agent <em>learn its way.</em>
             </h1>
-            <p>No route to follow. Just a choice, a reward, and a better estimate for next time.</p>
+            <p>
+              A choice. A reward. A better estimate. Follow the learning, one real move at a time.
+            </p>
           </div>
           <div className="hero-note">
-            <span className="section-kicker">THE SETUP</span>
+            <span className="section-kicker">run maze --learn</span>
             <span>
               A 9 × 8 maze. Four possible moves.
               <br />
@@ -333,108 +349,135 @@ export default function App() {
               {connectionLabels[connection]}
             </div>
           </div>
-          <div className="toolbar">
-            <label className="experiment-picker">
-              <span className="field-icon">
-                <FlaskConical aria-hidden="true" />
+          <div className="setup-shell" data-expanded={setupOpen}>
+            <button
+              className="setup-toggle"
+              aria-expanded={setupOpen}
+              aria-controls="experiment-setup"
+              onClick={() => setSetupOpen((value) => !value)}
+            >
+              <span>
+                Experiment setup{' '}
+                <small>
+                  {experiment?.name ?? 'Loading'} /{' '}
+                  {config?.algorithm === 'neural' ? 'Neural network' : 'Q-table'}
+                </small>
               </span>
-              <span className="picker-label">Maze</span>
-              <select
-                value={experiment?.id ?? ''}
-                onChange={(event) => {
-                  const next = state.experiments.find((item) => item.id === event.target.value)
-                  if (next)
-                    replace(
-                      config?.algorithm === 'neural'
-                        ? modelConfig(next.config, 'neural')
-                        : next.config,
-                    )
-                }}
-                aria-label="Experiment"
-                disabled={!experiment}
-              >
-                {!experiment && <option value="">Loading…</option>}
-                {state.experiments.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="select-caret" aria-hidden="true" />
-            </label>
-            <div className="toolbar-actions">
-              <div className="speed-picker" role="group" aria-label="Playback speed">
-                {speeds.map((speed) => (
-                  <button
-                    key={speed}
-                    aria-label={
-                      speed === 'Explain' ? 'Explain each move' : `${speed} playback speed`
-                    }
-                    aria-pressed={state.speed === speed}
-                    onClick={() => training.setSpeed(speed)}
+              <ChevronDown aria-hidden="true" />
+            </button>
+            <div className="setup-content" id="experiment-setup">
+              <div className="toolbar">
+                <label className="experiment-picker">
+                  <span className="field-icon">
+                    <FlaskConical aria-hidden="true" />
+                  </span>
+                  <span className="picker-label">Maze</span>
+                  <select
+                    value={experiment?.id ?? ''}
+                    onChange={(event) => {
+                      const next = state.experiments.find((item) => item.id === event.target.value)
+                      if (next)
+                        replace(
+                          config?.algorithm === 'neural'
+                            ? modelConfig(next.config, 'neural')
+                            : next.config,
+                        )
+                    }}
+                    aria-label="Experiment"
+                    disabled={!experiment}
                   >
-                    {speed}
-                  </button>
-                ))}
-              </div>
-              {config && (
-                <Modal title="Training settings" trigger="Settings" onOpen={training.pause}>
-                  {(close) => (
-                    <Settings
-                      key={JSON.stringify(config)}
-                      config={config}
-                      onApply={apply}
-                      close={close}
-                    />
+                    {!experiment && <option value="">Loading…</option>}
+                    {state.experiments.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="select-caret" aria-hidden="true" />
+                </label>
+                <div className="toolbar-actions">
+                  <div className="speed-picker" role="group" aria-label="Playback speed">
+                    {speeds.map((speed) => (
+                      <button
+                        key={speed}
+                        aria-label={
+                          speed === 'Explain' ? 'Explain each move' : `${speed} playback speed`
+                        }
+                        aria-pressed={state.speed === speed}
+                        onClick={() => training.setSpeed(speed)}
+                      >
+                        {speed}
+                      </button>
+                    ))}
+                  </div>
+                  {config && (
+                    <Modal title="Training settings" trigger="Settings" onOpen={training.pause}>
+                      {(close) => (
+                        <Settings
+                          key={JSON.stringify(config)}
+                          config={config}
+                          onApply={apply}
+                          close={close}
+                        />
+                      )}
+                    </Modal>
                   )}
-                </Modal>
-              )}
-              <button
-                className="button icon-button reset"
-                disabled={!config}
-                aria-label="Reset training"
-                title="Reset training"
-                onClick={() => config && replace(config)}
-              >
-                <RotateCcw aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-          <div className="model-switcher">
-            <div>
-              <span className="section-kicker">HOW THE AGENT REMEMBERS</span>
-              <p>
-                {config?.algorithm === 'neural'
-                  ? 'A neural network shares what it learns through its weights.'
-                  : 'A table stores a separate estimate for each cell and direction.'}
-              </p>
-            </div>
-            <div className="segmented" role="group" aria-label="Learning model">
-              <button
-                disabled={!config}
-                aria-pressed={config?.algorithm === 'tabular'}
-                onClick={() =>
-                  config &&
-                  config.algorithm !== 'tabular' &&
-                  replace(modelConfig(config, 'tabular'))
-                }
-              >
-                Q-table
-              </button>
-              <button
-                disabled={!config}
-                aria-pressed={config?.algorithm === 'neural'}
-                onClick={() =>
-                  config && config.algorithm !== 'neural' && replace(modelConfig(config, 'neural'))
-                }
-              >
-                Neural network
-              </button>
+                  <button
+                    className="button icon-button reset"
+                    disabled={!config}
+                    aria-label="Reset training"
+                    title="Reset training"
+                    onClick={() => config && replace(config)}
+                  >
+                    <RotateCcw aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+              <div className="model-switcher">
+                <div>
+                  <span className="section-kicker">HOW THE AGENT REMEMBERS</span>
+                  <p>
+                    {config?.algorithm === 'neural'
+                      ? 'A neural network shares what it learns through its weights.'
+                      : 'A table stores a separate estimate for each cell and direction.'}
+                  </p>
+                </div>
+                <div className="segmented" role="group" aria-label="Learning model">
+                  <button
+                    disabled={!config}
+                    aria-pressed={config?.algorithm === 'tabular'}
+                    onClick={() =>
+                      config &&
+                      config.algorithm !== 'tabular' &&
+                      replace(modelConfig(config, 'tabular'))
+                    }
+                  >
+                    Q-table
+                  </button>
+                  <button
+                    disabled={!config}
+                    aria-pressed={config?.algorithm === 'neural'}
+                    onClick={() =>
+                      config &&
+                      config.algorithm !== 'neural' &&
+                      replace(modelConfig(config, 'neural'))
+                    }
+                  >
+                    Neural network
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
           <div className="metrics" aria-label="Training metrics">
             <div className="metric">
-              <span className="metric-label">Completed episodes</span>
+              <span className="metric-label">
+                Completed episodes{' '}
+                <Help label="Episodes">
+                  One attempt starts at A1 and ends at the coin or the move limit. This counter
+                  counts finished attempts, not only successful ones.
+                </Help>
+              </span>
               <strong data-testid="episodes">
                 {completed}
                 <small> / {config?.episodes ?? '—'}</small>
@@ -446,6 +489,10 @@ export default function App() {
             <div className="metric">
               <span className="metric-label">
                 Recent success <small>last {recent.length || 20}</small>
+                <Help label="Recent success">
+                  The share of up to 20 completed training attempts that reached the coin. Training
+                  includes random exploration, so this is different from a frozen policy test.
+                </Help>
               </span>
               <strong>
                 {recent.length ? `${Math.round((recentWins / recent.length) * 100)}%` : '—'}
@@ -459,6 +506,10 @@ export default function App() {
             <div className="metric exploration-metric">
               <span className="metric-label">
                 Explore vs. exploit <span className="mono">ε {fixed(epsilon)}</span>
+                <Help label="Exploration">
+                  With probability ε, the agent tries a random direction. Otherwise it uses one of
+                  its highest-valued actions. Random exploration can still pick that same action.
+                </Help>
               </span>
               <div className="exploration-bar" aria-hidden="true">
                 <i style={{ width: `${epsilon * 100}%` }} />
@@ -469,7 +520,14 @@ export default function App() {
               </span>
             </div>
             <div className="metric">
-              <span className="metric-label">Total experiences</span>
+              <span className="metric-label">
+                Total experiences{' '}
+                <Help label="Experiences">
+                  One experience is a state, chosen action, reward and next state. Each real
+                  experience updates the model once. Replaying Choose, Try or Update does not train
+                  again.
+                </Help>
+              </span>
               <strong data-testid="total-steps">
                 {(snapshot?.total_steps ?? 0).toLocaleString('en-US')}
               </strong>
@@ -567,15 +625,36 @@ export default function App() {
           </section>
           <EventFeed events={state.events} />
         </div>
+        {experiment && (
+          <PolicyComparison
+            key={JSON.stringify(config)}
+            experiment={experiment}
+            snapshot={state.snapshot}
+            pause={training.pause}
+            busy={state.busy}
+          />
+        )}
         <LearningNotes neural={config?.algorithm === 'neural'} />
         <footer className="footer">
           <span>
             <FlaskConical aria-hidden="true" /> MazeLab{' '}
             <span className="muted">· A playground for understanding AI</span>
           </span>
-          <a href="/api/docs" target="_blank" rel="noreferrer">
-            API documentation
-          </a>
+          <div className="footer-links">
+            <a href="https://sinasaberri.ir" target="_blank" rel="noreferrer">
+              Made by Sina Saberi
+            </a>
+            <a
+              href="https://github.com/sinasaberri/AI-Maze-Learning-Lab"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Source on GitHub
+            </a>
+            <a href="/api/docs" target="_blank" rel="noreferrer">
+              API docs
+            </a>
+          </div>
         </footer>
       </main>
       <dialog className="dialog" ref={confirmation} aria-label="Replace current training run">

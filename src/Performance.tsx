@@ -83,7 +83,7 @@ export default function Performance({ history }: { history: Snapshot['history'] 
           <Line
             name="10-episode average"
             dataKey="trend"
-            type="monotone"
+            type="linear"
             stroke="var(--accent)"
             strokeWidth={2.25}
             dot={history.length === 1}

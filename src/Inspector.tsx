@@ -2,6 +2,7 @@ import { BrainCircuit, Shuffle, Sparkles } from 'lucide-react'
 import type { Experiment, Position, Snapshot } from './protocol'
 import type { Lesson } from './lesson'
 import { actionIcons } from './actions'
+import Help from './Help'
 import {
   actionNames,
   bestActions,
@@ -51,7 +52,10 @@ export default function Inspector({
           <span className="section-kicker">THE AGENT’S NOTEBOOK</span>
           <h2 id="inspect-heading">Four estimates. One decision.</h2>
         </div>
-        <BrainCircuit className="section-icon" aria-hidden="true" />
+        <Help label="Action values">
+          Each number estimates the discounted sum of future rewards after choosing that direction.
+          Higher is more promising. These values can be negative and are not probabilities.
+        </Help>
       </div>
       <div className="inspector-body">
         <div className="inspector-caption">
@@ -74,7 +78,7 @@ export default function Inspector({
             return (
               <div
                 key={index}
-                className={`action-value${known && best.includes(index) ? ' best' : ''}${lesson && equals(position, lesson.event.state) && index === lesson.event.action ? ' chosen-action' : ''}`}
+                className={`action-value${known && !isGoal && best.includes(index) ? ' best' : ''}${lesson && equals(position, lesson.event.state) && index === lesson.event.action ? ' chosen-action' : ''}`}
               >
                 <span>
                   <Icon aria-hidden="true" />
@@ -116,7 +120,9 @@ export default function Inspector({
           </p>
         )}
         <details className="technical-details">
-          <summary>Decision details & Q-learning maths</summary>
+          <summary>
+            Decision details & {neural ? 'neural learning maths' : 'Q-learning maths'}
+          </summary>
           <div className="inspector-caption update-title">
             <h3>Latest training decision</h3>
             <span className="small muted">
@@ -213,10 +219,10 @@ export default function Inspector({
             )}
             <p className="target-formula">
               {event
-                ? event.terminal
+                ? event.terminal && !event.truncated
                   ? `Terminal target = reward = ${fixed(event.td_target, 3)}. No future value is added.`
                   : `Target ${fixed(event.td_target, 3)} = reward ${signed(event.reward)} + γ ${fixed(snapshot?.config.gamma)} × best next-state Q.`
-                : 'Target = reward + γ × best next-state Q. At an episode end, target = reward.'}
+                : 'Target = reward + γ × best next-state Q. At the goal, target = reward. A move-limit cutoff keeps the future-value term.'}
             </p>
           </div>
         </details>
@@ -237,7 +243,7 @@ export default function Inspector({
               <span>
                 <small>Future, discounted</small>
                 <b>
-                  {lesson.event.terminal
+                  {lesson.event.terminal && !lesson.event.truncated
                     ? '0.0000'
                     : fixed(
                         lesson.after.config.gamma *
@@ -254,7 +260,11 @@ export default function Inspector({
             </div>
           )}
           {lesson?.event.terminal && (
-            <p>This episode ends here, so this target includes only the immediate reward.</p>
+            <p>
+              {lesson.event.truncated
+                ? 'The move limit cuts this attempt short; it is not the goal. The target still includes the next cell’s estimated value.'
+                : 'The goal is terminal, so this target includes only the immediate reward.'}
+            </p>
           )}
           <p className="learning-caution">
             Learning is uneven. Exploration still tries other moves; one good episode does not mean

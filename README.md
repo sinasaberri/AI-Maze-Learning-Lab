@@ -1,5 +1,31 @@
 # AI Maze Learning Lab
 
+**[Open MazeLab](https://maze.sinasaberri.ir)** · [Source](https://github.com/sinasaberri/AI-Maze-Learning-Lab) · [Release and scientific review](docs/RELEASE_REVIEW_2026-12-05.md)
+
+A small, inspectable reinforcement learning lab by [Sina Saberi](https://sinasaberri.ir). Watch an agent choose a direction, receive feedback and change its memory. No machine-learning background is needed to follow a move.
+
+![MazeLab terminal workspace with the real maze and a guided decision](docs/images/mazelab-desktop.png)
+
+The terminal visual language follows the main portfolio. Phone setup collapses to give the maze priority; controls stay beside the explanation. Contextual help works with hover, keyboard focus and touch. Dark and light themes, reduced motion and 200% text are supported.
+
+**Try it:** open **Quick guide**, select **Explain one real move**, then advance through Try and Update. Train at a faster speed, pause, and select **Test policy** or **Compare before & now**. Comparison reconstructs the actual initial model from the same configuration and seed, freezes both models, and preserves the active checkpoint and training RNG.
+
+![Actual neural weights and activations](docs/images/mazelab-network.png)
+
+![Phone layout with touch controls](docs/images/mazelab-mobile.png)
+
+## Scientific scope
+
+This is an educational demonstration of **tabular Q-learning** and **online semi-gradient neural Q-learning**. The small MLP uses position input, rather than a camera or a full-map image. Q-values estimate discounted return; they are not probabilities. Episode returns on the chart are undiscounted reward sums.
+
+The goal is a true termination and has no bootstrap term. The external move limit truncates an attempt and **retains the next-state bootstrap value**. Remaining time is not part of the position observation. The additive `truncated` event field preserves compatibility with old version-1 checkpoints. This distinction follows [Gymnasium’s time-limit guidance](https://gymnasium.farama.org/tutorials/gymnasium_basics/handling_time_limits/).
+
+The [18-run audit](docs/scientific-results.json) covers both models, three maps, seeds 7, 42 and 123, and 300 episodes per run. All nine tabular policies and four of nine neural policies reached the goal in the frozen test. This is a small configured demonstration, not a statistical guarantee. The neural model can fail or loop and is not claimed to outperform the table or generalize to unseen mazes.
+
+See [LinkedIn copy and image captions](docs/LINKEDIN_FA.md) for a ready-to-use project introduction.
+
+## What the lab shows
+
 Train an agent with a Q-table or a small neural network in one of three mazes. Step through a decision, run at different playback speeds, inspect the estimates and greedy policy, and chart the return from completed episodes. The Python trainer computes every transition and the React workspace renders the results.
 
 Choose **Neural network** under **How the agent remembers** to train a real 72 → 8 → 4 network. The training surface can switch between Maze and Neural network. The diagram shows the active position input, eight hidden tanh activations, four predicted action values and real connection weights. Tap a neuron or connection to inspect its activation, bias or before/after weight. Explain mode holds the old weights during Choose and Try, then reveals the actual trained weights in Update. Shared weights can change several predictions at once; initial non-zero predictions are not evidence of learning. The architecture stays fixed while the weights change.
@@ -10,15 +36,15 @@ The workspace connects each action to its reward and a live numeric Q-update. Tr
 
 The maze presents the goal as a golden **+1 reward coin**, with a distinct robot agent and raised walls. A reward badge follows the latest move; illustrated cards explain the open-step cost (−0.03) and wall/boundary cost (−0.12). The episode HUD shows moves and cumulative return, including the final return after the trainer resets its episode counters. Explain mode reveals the reward at Try and preserves it through Update. The coin represents the existing goal reward; there are no additional collectible states or changes to training. Maze is the initial visualization in both learning modes.
 
-See the [Persian product review and feature roadmap](docs/PRODUCT_REVIEW_FA.md) and [visual reward verification](docs/VISUAL_REWARDS_REVIEW.md) for this iteration.
+See the [Persian product review and feature roadmap](docs/PRODUCT_REVIEW_FA.md) and [current release verification](docs/RELEASE_REVIEW_2026-12-05.md).
 
-Use the **Field guide** for short experiments with exploration, learning rate and evaluation. **Settings** includes Balanced, Always explore and No exploration presets, along with explanations of each parameter. The recent-success metric covers up to 20 completed episodes; the learning curve retains the latest 80. A goal state is terminal, and this lab also treats the configured step limit as an episode end with no future-value term in that final update.
+Use the **Field guide** for short experiments with exploration, learning rate and evaluation. **Settings** includes Balanced, Always explore and No exploration presets, along with explanations of each parameter. The recent-success metric covers up to 20 completed episodes; the learning curve retains the latest 80. Goal termination omits future value; a move-limit truncation keeps it.
 
 **Explain** is the default playback mode. Use **Explain a move**, then **Next: try** and **Next: update**, to follow one real experience through its choice, feedback and memory update. **Start training** plays those moments automatically; Pause freezes the explanation. Replay any moment using Choose / Try / Update without adding training steps. The notebook follows the cell where the decision was made and highlights the action whose estimate changes. Switch to 1×, 4× or 16× for faster training. On phones the explanation and controls sit directly below the map.
 
 The trainer commits each experience before its educational replay. The displayed before/after views never become checkpoints; refresh restores the latest committed progress with playback paused. See [the playback notes](docs/LEARNING_PLAYBACK.md) for implementation and verification.
 
-See [the quality review](docs/QUALITY_REVIEW.md) for implementation details, verification and remaining limits.
+See [the current release review](docs/RELEASE_REVIEW_2026-12-05.md) for verification and remaining limits. [Earlier quality notes](docs/QUALITY_REVIEW.md) describe an older revision.
 
 ## Local development
 

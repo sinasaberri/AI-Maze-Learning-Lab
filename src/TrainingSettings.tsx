@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { configSchema } from './protocol'
 import type { Config } from './protocol'
+import Help from './Help'
 
 const settingsFields: {
   key: Exclude<keyof Config, 'maze' | 'algorithm'>
@@ -149,7 +150,14 @@ export default function Settings({
       <div className="fields">
         {settingsFields.map((field) => (
           <div key={field.key} className="setting-field">
-            <label htmlFor={`setting-${field.key}`}>{field.label}</label>
+            <div className="setting-label">
+              <label htmlFor={`setting-${field.key}`}>{field.label}</label>
+              <Help label={field.label}>
+                {field.key === 'alpha' && config.algorithm === 'neural'
+                  ? 'The SGD step size used to adjust network weights from the Huber loss gradient. It is not a direct percentage change in the Q prediction.'
+                  : field.hint}
+              </Help>
+            </div>
             <input
               id={`setting-${field.key}`}
               required
@@ -166,7 +174,11 @@ export default function Settings({
               aria-invalid={!!error && (field.key === 'epsilon' || field.key === 'epsilon_min')}
               aria-describedby={`hint-${field.key}${error && (field.key === 'epsilon' || field.key === 'epsilon_min') ? ' settings-error' : ''}`}
             />
-            <small id={`hint-${field.key}`}>{field.hint}</small>
+            <small id={`hint-${field.key}`}>
+              {field.key === 'alpha' && config.algorithm === 'neural'
+                ? 'Step size for the network’s weight updates.'
+                : field.hint}
+            </small>
           </div>
         ))}
       </div>

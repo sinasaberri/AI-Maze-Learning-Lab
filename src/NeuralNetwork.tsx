@@ -5,6 +5,7 @@ import type { Experiment, Position, Snapshot } from './protocol'
 import type { Lesson } from './lesson'
 import { actionNames, bestActions, coordinate, fixed, signed, stateIndex } from './lab'
 import { forward } from './neural'
+import Help from './Help'
 
 type Selection =
   | { kind: 'input' | 'hidden' | 'output'; index: number }
@@ -38,7 +39,7 @@ export default function NeuralNetwork({
   const before = lesson?.before.neural
   const updating = !!lesson && lesson.phase === 2 && !testing
   const learningHere = updating && stateIndex(lesson.event.state) === index
-  const best = bestActions(output)
+  const best = experiment.rows[position[0]][position[1]] === 'G' ? [] : bestActions(output)
   const chosen = lesson && stateIndex(lesson.event.state) === index ? lesson.event.action : null
   const weights = [
     ...hidden.map((_, unit) => ({
@@ -116,7 +117,14 @@ export default function NeuralNetwork({
           <span className="section-kicker">INSIDE THE LEARNER</span>
           <h3>A small network. Real learning.</h3>
         </div>
-        <span className="token">72 → 8 → 4</span>
+        <span className="network-architecture">
+          <span className="token">72 → 8 → 4</span>
+          <Help label="Network architecture">
+            72 possible positions, eight tanh hidden units and four linear action-value outputs.
+            Only the current position input is 1. The mini-map is context for you; walls are not
+            extra inputs. Training adjusts weights and biases, not the architecture.
+          </Help>
+        </span>
       </div>
       <p className="network-context">
         {experiment.rows[position[0]][position[1]] === 'G'

@@ -35,6 +35,7 @@ const transition = z.object({
   episode: integer(1, 2000),
   step: integer(1, 500),
   terminal: z.boolean(),
+  truncated: z.optional(z.boolean()),
   explored: z.boolean(),
   epsilon: rate,
 })

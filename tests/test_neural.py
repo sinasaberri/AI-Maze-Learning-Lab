@@ -46,6 +46,28 @@ def test_neural_snapshot_restores_weights_rng_and_future_transitions():
     assert restored.snapshot() == original.snapshot()
 
 
+@pytest.mark.parametrize("offset", [-2.0, 2.0])
+def test_huber_saturated_gradient_matches_finite_differences(offset):
+    network = NeuralValues(np.random.default_rng(7))
+    index, action, rate = 3, 1, 1e-4
+    target = float(network.predictions()[index, action] + offset)
+    coordinates = [(network.w1, (index, 3)), (network.b1, (3,)),
+                   (network.w2, (3, action)), (network.b2, (action,))]
+    expected = []
+    for weights, coordinate in coordinates:
+        value = weights[coordinate]
+        weights[coordinate] = value + 1e-6
+        plus = abs(target - network.predictions()[index, action]) - 0.5
+        weights[coordinate] = value - 1e-6
+        minus = abs(target - network.predictions()[index, action]) - 0.5
+        weights[coordinate] = value
+        expected.append(value - rate * (plus - minus) / 2e-6)
+    network.update(index, action, target, rate)
+    for (weights, coordinate), value in zip(coordinates, expected):
+        assert weights[coordinate] == pytest.approx(value, abs=1e-10)
+    assert network.loss == pytest.approx(1.5)
+
+
 def test_legacy_tabular_checkpoint_remains_readable_and_neural_corruption_is_rejected():
     legacy = Trainer(Configuration()).snapshot().model_dump(mode="json")
     legacy["config"].pop("algorithm")
